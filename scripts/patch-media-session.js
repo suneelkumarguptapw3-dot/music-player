@@ -1,12 +1,14 @@
 const fs = require('fs');
-const path = 'node_modules/@jofr/capacitor-media-session/android/build.gradle';
 
-if (!fs.existsSync(path)) {
-  console.log('Media Session plugin build.gradle not found; skipping compatibility patch.');
-  process.exit(0);
+const buildFiles = [
+  'node_modules/@jofr/capacitor-media-session/android/build.gradle',
+  'node_modules/@capacitor-community/native-audio/android/build.gradle'
+];
+
+for (const path of buildFiles) {
+  if (!fs.existsSync(path)) continue;
+  let content = fs.readFileSync(path, 'utf8');
+  content = content.replaceAll('proguard-android.txt', 'proguard-android-optimize.txt');
+  fs.writeFileSync(path, content);
+  console.log(`Patched ${path} for Gradle 9 compatibility.`);
 }
-
-let content = fs.readFileSync(path, 'utf8');
-content = content.replaceAll('proguard-android.txt', 'proguard-android-optimize.txt');
-fs.writeFileSync(path, content);
-console.log('Patched Media Session plugin for Gradle 9 compatibility.');
