@@ -1,13 +1,14 @@
 package com.suneelkumar.musicplayer;
 
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.webkit.WebView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
-import android.Manifest;
-import android.content.pm.PackageManager;
 
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
@@ -17,6 +18,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(NativeMusicPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 
@@ -26,113 +28,96 @@ public class MainActivity extends BridgeActivity {
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
         }
 
+        handleMediaControl(getIntent());
+
         Bridge bridge = getBridge();
         bridge.addWebViewListener(new WebViewListener() {
             @Override
             public void onPageLoaded(WebView webView) {
                 String bridgeScript = """
                 (() => {
-                  const findAudio = () => document.querySelector('audio');
-                  const native = () => window.Capacitor?.Plugins?.MediaSession;
-                  let currentAudio = null;
-                  let lastSrc = '';
-                  let lastPlaybackState = '';
-                  let lastPositionUpdate = 0;
+                  const native = window.Capacitor?.Plugins?.NativeMusic;
+                  if (!native) return;
 
-                  const syncMetadata = () => {
-                    const audio = findAudio();
-                    if (!audio || !native()) return;
-                    const src = audio.currentSrc || audio.src;
-                    if (!src || src === lastSrc) return;
-                    lastSrc = src;
+                  let boundAudio = null;
+                  let lastNativeUrl = '';
 
-                    const title = document.querySelector('#song-title, [data-song-title], h1')?.textContent?.trim()
-                      || document.title || 'Music Player';
-                    const artist = document.querySelector('.artist-name, [data-artist], #song-artist')?.textContent?.trim()
-                      || 'Music Player';
-                    const album = document.querySelector('[data-album]')?.textContent?.trim() || 'Music';
-                    const artwork = document.querySelector('#artwork, .artwork img, .album img')?.currentSrc
-                      || document.querySelector('#artwork, .artwork img, .album img')?.src
-                      || location.origin + '/icon.svg';
+                  const bindNativePlayer = () => {
+                    const audio = document.querySelector('audio');
+                    if (!audio || audio === boundAudio) return;
+                    boundAudio = audio;
 
-                    native().setMetadata({
-                      title, artist, album,
-                      artwork: [{ src: artwork, sizes: '512x512', type: 'image/png' }]
-                    }).catch(() => {});
-                  };
+                    const syncNativeTrack = () => {
+                      const url = audio.currentSrc || audio.src;
+                      if (!url || url === lastNativeUrl) return;
+                      lastNativeUrl = url;
+                      const title = document.querySelector('#song-title')?.textContent?.trim()
+                        || document.title || 'Music Player';
+                      const artist = document.querySelector('#album')?.textContent?.trim()
+                        || 'Music Player';
 
-                  const syncPlayback = () => {
-                    const audio = findAudio();
-                    if (!audio || !native()) return;
-                    const state = audio.paused ? 'paused' : 'playing';
-                    if (state !== lastPlaybackState) {
-                      lastPlaybackState = state;
-                      native().setPlaybackState({ playbackState: state }).catch(() => {});
-                    }
-                  };
+                      native.setSource({ url, title, artist }).catch(() => {});
+                      if (!audio.paused) {
+                        audio.pause();
+                        native.play().catch(() => {});
+                      }
+                    };
 
-                  const syncPosition = () => {
-                    const audio = findAudio();
-                    if (!audio || !native() || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
-                    const now = Date.now();
-                    if (now - lastPositionUpdate < 1000) return;
-                    lastPositionUpdate = now;
-                    native().setPositionState({
-                      duration: audio.duration,
-                      position: audio.currentTime,
-                      playbackRate: audio.playbackRate || 1
-                    }).catch(() => {});
-                  };
-
-                  const bindAudio = () => {
-                    const audio = findAudio();
-                    if (!audio || audio === currentAudio || !native()) return;
-                    currentAudio = audio;
-                    lastSrc = '';
-                    lastPlaybackState = '';
-
-                    audio.preload = 'auto';
+                    audio.preload = 'metadata';
+                    audio.addEventListener('loadstart', syncNativeTrack);
+                    audio.addEventListener('loadedmetadata', syncNativeTrack);
                     audio.addEventListener('play', () => {
-                      syncMetadata();
-                      syncPlayback();
-                      syncPosition();
+                      syncNativeTrack();
+                      audio.pause();
+                      native.play().catch(() => {});
                     });
-                    audio.addEventListener('pause', syncPlayback);
-                    audio.addEventListener('ended', syncPlayback);
-                    audio.addEventListener('loadedmetadata', () => {
-                      syncMetadata();
-                      syncPosition();
-                    });
-                    audio.addEventListener('timeupdate', syncPosition);
-
-                    native().setActionHandler({ action: 'play' }, () => audio.play().catch(() => {}));
-                    native().setActionHandler({ action: 'pause' }, () => audio.pause());
-                    native().setActionHandler({ action: 'seekbackward' }, details => {
-                      audio.currentTime = Math.max(0, audio.currentTime - (details.seekTime || 10));
-                      syncPosition();
-                    });
-                    native().setActionHandler({ action: 'seekforward' }, details => {
-                      audio.currentTime = Math.min(audio.duration || Infinity, audio.currentTime + (details.seekTime || 10));
-                      syncPosition();
-                    });
-                    native().setActionHandler({ action: 'nexttrack' }, () => {
-                      if (typeof window.play_next_song === 'function') window.play_next_song();
-                    });
-                    native().setActionHandler({ action: 'previoustrack' }, () => {
-                      if (typeof window.play_prev_song === 'function') window.play_prev_song();
+                    audio.addEventListener('pause', () => native.pause().catch(() => {}));
+                    audio.addEventListener('seeked', () => {
+                      native.seek({ position: audio.currentTime }).catch(() => {});
                     });
 
-                    syncMetadata();
-                    syncPlayback();
-                    syncPosition();
+                    syncNativeTrack();
                   };
 
-                  bindAudio();
-                  setInterval(bindAudio, 2000);
+                  bindNativePlayer();
+                  setInterval(bindNativePlayer, 1500);
+
+                  window.NativeMusicBridge = {
+                    play: () => native.play(),
+                    pause: () => native.pause(),
+                    seek: position => native.seek({ position }),
+                    next: () => window.play_next_song?.(),
+                    previous: () => window.play_prev_song?.()
+                  };
                 })();
                 """;
                 webView.evaluateJavascript(bridgeScript, null);
             }
         });
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleMediaControl(intent);
+    }
+
+    private void handleMediaControl(Intent intent) {
+        if (intent == null || !"com.suneelkumar.musicplayer.MEDIA_CONTROL".equals(intent.getAction())) return;
+        String control = intent.getStringExtra("control");
+        if (control == null) return;
+
+        Bridge bridge = getBridge();
+        if (bridge == null) return;
+        WebView webView = bridge.getWebView();
+        if (webView == null) return;
+
+        String code;
+        if ("next".equals(control)) code = "window.play_next_song?.()";
+        else if ("previous".equals(control)) code = "window.play_prev_song?.()";
+        else if ("play".equals(control)) code = "window.NativeMusicBridge?.play?.()";
+        else code = "window.NativeMusicBridge?.pause?.()";
+        webView.evaluateJavascript(code, null);
     }
 }
