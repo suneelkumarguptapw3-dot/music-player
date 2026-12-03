@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.WebView;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
@@ -74,18 +75,24 @@ public class MainActivity extends BridgeActivity {
                     1000
             );
         }
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                handleAndroidBack();
+            }
+        });
     }
 
-    @Override
-    public void onBackPressed() {
+    private void handleAndroidBack() {
         if (getBridge() == null) {
-            super.onBackPressed();
+            finish();
             return;
         }
 
         WebView webView = getBridge().getWebView();
         if (webView == null) {
-            super.onBackPressed();
+            finish();
             return;
         }
 
@@ -93,27 +100,39 @@ public class MainActivity extends BridgeActivity {
                 "(function(){"
                 + "const frame=document.querySelector('#emm');"
                 + "if(!frame)return false;"
-                + "const stack=window.__emmNavigationStack||[];"
-                + "const current=(frame.src?new URL(frame.src,location.href).href:'');"
+
+                + "let current='';"
+                + "try{"
+                + "const u=new URL(frame.contentWindow.location.href,location.href);"
+                + "current=u.href;"
+                + "}catch(e){"
+                + "try{current=new URL(frame.src||frame.getAttribute('src')||'',location.href).href;}catch(ignore){current='';}"
+                + "}"
+
+                + "let stack=window.__emmNavigationStack||[];"
+                + "if(current){"
+                + "if(stack[stack.length-1]!==current){stack.push(current);}"
+                + "}"
+
+                + "window.__emmNavigationStack=stack;"
                 + "if(stack.length>1){"
                 + "stack.pop();"
-                + "const previous=stack[stack.length-1]||'/';"
+                + "const previous=stack[stack.length-1];"
                 + "window.__emmNavigationStack=stack;"
-                + "frame.src=previous;"
+                + "frame.src=previous||'/';"
                 + "return true;"
                 + "}"
+
                 + "if(stack.length===1){"
-                + "const path=new URL(stack[0],location.href).pathname;"
-                + "if(path!=='/'&&path!==''){"
-                + "window.__emmNavigationStack=[];"
+                + "let pathname='/';"
+                + "try{pathname=new URL(current,location.href).pathname;}catch(e){}"
+                + "if(pathname!=='/'&&pathname!==''){"
+                + "window.__emmNavigationStack=['/'];"
                 + "frame.src='/';"
                 + "return true;"
                 + "}"
                 + "}"
-                + "if(current){"
-                + "try{const path=new URL(current,location.href).pathname;"
-                + "if(path!=='/'&&path!==''){frame.src='/';return true;}}catch(e){}"
-                + "}"
+
                 + "return false;"
                 + "})()",
                 value -> {
@@ -121,7 +140,7 @@ public class MainActivity extends BridgeActivity {
                         if (webView.canGoBack()) {
                             webView.goBack();
                         } else {
-                            super.onBackPressed();
+                            finish();
                         }
                     }
                 }
@@ -233,8 +252,13 @@ public class MainActivity extends BridgeActivity {
                 + "function sync(){"
                 + "const frame=document.querySelector('#emm');"
                 + "if(!frame)return;"
-                + "const src=absolute(frame.src||frame.getAttribute('src')||'');"
+
+                + "let src='';"
+                + "try{src=absolute(frame.contentWindow.location.href);}catch(e){"
+                + "src=absolute(frame.src||frame.getAttribute('src')||'');"
+                + "}"
                 + "if(!src)return;"
+
                 + "const stack=window.__emmNavigationStack||[];"
                 + "if(stack[stack.length-1]!==src){"
                 + "stack.push(src);"
@@ -243,6 +267,12 @@ public class MainActivity extends BridgeActivity {
                 + "}"
 
                 + "sync();"
+
+                + "const frame=document.querySelector('#emm');"
+                + "if(frame){"
+                + "frame.removeEventListener('load',sync);"
+                + "frame.addEventListener('load',sync);"
+                + "}"
 
                 + "if(window.MutationObserver){"
                 + "observer=new MutationObserver(sync);"
