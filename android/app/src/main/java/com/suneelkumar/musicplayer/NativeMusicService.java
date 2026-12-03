@@ -17,6 +17,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 
 import android.support.v4.media.MediaMetadataCompat;
@@ -48,7 +49,13 @@ public class NativeMusicService extends Service {
                 .setReadTimeoutMs(15000)
                 .setAllowCrossProtocolRedirects(true);
 
+        DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(30000, 120000, 2500, 5000)
+                .setPrioritizeTimeOverSizeThresholds(true)
+                .build();
+
         player = new ExoPlayer.Builder(this)
+                .setLoadControl(loadControl)
                 .setMediaSourceFactory(new ProgressiveMediaSource.Factory(http))
                 .setHandleAudioBecomingNoisy(true)
                 .setSeekBackIncrementMs(10000)

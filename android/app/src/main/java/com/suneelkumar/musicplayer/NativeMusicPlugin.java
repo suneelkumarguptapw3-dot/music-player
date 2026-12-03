@@ -35,40 +35,50 @@ public class NativeMusicPlugin extends Plugin {
 
     @PluginMethod
     public void setSource(PluginCall call) {
-        if (musicService == null) { call.reject("Native music service is starting"); return; }
-        String url = call.getString("url", "");
-        String title = call.getString("title", "Music Player");
-        String artist = call.getString("artist", "Music Player");
-        Intent intent = new Intent(getContext(), NativeMusicService.class);
-        getContext().startForegroundService(intent);
-        musicService.setSource(url, title, artist);
-        call.resolve();
+        getActivity().runOnUiThread(() -> {
+            if (musicService == null) { call.reject("Native music service is starting"); return; }
+            String url = call.getString("url", "");
+            String title = call.getString("title", "Music Player");
+            String artist = call.getString("artist", "Music Player");
+            Intent intent = new Intent(getContext(), NativeMusicService.class);
+            getContext().startForegroundService(intent);
+            musicService.setSource(url, title, artist);
+            call.resolve();
+        });
     }
 
     @PluginMethod
     public void play(PluginCall call) {
-        if (musicService != null) musicService.play();
-        call.resolve();
+        getActivity().runOnUiThread(() -> {
+            if (musicService != null) musicService.play();
+            call.resolve();
+        });
     }
 
     @PluginMethod
     public void pause(PluginCall call) {
-        if (musicService != null) musicService.pause();
-        call.resolve();
+        getActivity().runOnUiThread(() -> {
+            if (musicService != null) musicService.pause();
+            call.resolve();
+        });
     }
 
     @PluginMethod
     public void seek(PluginCall call) {
-        if (musicService != null) musicService.seek(Math.round(call.getDouble("position", 0.0) * 1000.0));
-        call.resolve();
+        getActivity().runOnUiThread(() -> {
+            if (musicService != null) musicService.seek(Math.round(call.getDouble("position", 0.0) * 1000.0));
+            call.resolve();
+        });
     }
 
     @PluginMethod
     public void state(PluginCall call) {
-        com.getcapacitor.JSObject result = new com.getcapacitor.JSObject();
-        result.put("playing", musicService != null && musicService.isPlaying());
-        result.put("position", musicService == null ? 0 : musicService.getPosition() / 1000.0);
-        result.put("duration", musicService == null ? 0 : musicService.getDuration() / 1000.0);
-        call.resolve(result);
+        getActivity().runOnUiThread(() -> {
+            com.getcapacitor.JSObject result = new com.getcapacitor.JSObject();
+            result.put("playing", musicService != null && musicService.isPlaying());
+            result.put("position", musicService == null ? 0 : musicService.getPosition() / 1000.0);
+            result.put("duration", musicService == null ? 0 : musicService.getDuration() / 1000.0);
+            call.resolve(result);
+        });
     }
 }
