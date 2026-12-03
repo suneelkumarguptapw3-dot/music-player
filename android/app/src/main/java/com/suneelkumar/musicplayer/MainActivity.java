@@ -58,7 +58,9 @@ public class MainActivity extends BridgeActivity {
                 @Override
                 public void onPageLoaded(WebView webView) {
                     webView.post(() -> webView.evaluateJavascript(mediaSessionBridgeScript(), null));
+                    webView.post(() -> webView.evaluateJavascript(iframeNavigationBridgeScript(), null));
                     webView.postDelayed(() -> webView.evaluateJavascript(mediaSessionBridgeScript(), null), 750);
+                    webView.postDelayed(() -> webView.evaluateJavascript(iframeNavigationBridgeScript(), null), 750);
                     webView.postDelayed(() -> webView.evaluateJavascript(mediaSessionBridgeScript(), null), 2500);
                 }
             });
@@ -67,7 +69,63 @@ public class MainActivity extends BridgeActivity {
                     () -> getBridge().eval(mediaSessionBridgeScript(), null),
                     1000
             );
+            getBridge().getWebView().postDelayed(
+                    () -> getBridge().eval(iframeNavigationBridgeScript(), null),
+                    1000
+            );
         }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (getBridge() == null) {
+            super.onBackPressed();
+            return;
+        }
+
+        WebView webView = getBridge().getWebView();
+        if (webView == null) {
+            super.onBackPressed();
+            return;
+        }
+
+        webView.evaluateJavascript(
+                "(function(){"
+                + "const frame=document.querySelector('#emm');"
+                + "if(!frame)return false;"
+                + "const stack=window.__emmNavigationStack||[];"
+                + "const current=(frame.src?new URL(frame.src,location.href).href:'');"
+                + "if(stack.length>1){"
+                + "stack.pop();"
+                + "const previous=stack[stack.length-1]||'/';"
+                + "window.__emmNavigationStack=stack;"
+                + "frame.src=previous;"
+                + "return true;"
+                + "}"
+                + "if(stack.length===1){"
+                + "const path=new URL(stack[0],location.href).pathname;"
+                + "if(path!=='/'&&path!==''){"
+                + "window.__emmNavigationStack=[];"
+                + "frame.src='/';"
+                + "return true;"
+                + "}"
+                + "}"
+                + "if(current){"
+                + "try{const path=new URL(current,location.href).pathname;"
+                + "if(path!=='/'&&path!==''){frame.src='/';return true;}}catch(e){}"
+                + "}"
+                + "return false;"
+                + "})()",
+                value -> {
+                    if (!"true".equals(value)) {
+                        if (webView.canGoBack()) {
+                            webView.goBack();
+                        } else {
+                            super.onBackPressed();
+                        }
+                    }
+                }
+        );
     }
 
     private void requestMediaNotificationPermission() {
@@ -159,6 +217,40 @@ public class MainActivity extends BridgeActivity {
 
                 + "const bridge={refresh(){bindAudio();syncMetadata(true);syncPosition();},destroy(){observer?.disconnect();},};"
                 + "window.__nativeMediaBridge=bridge;"
+                + "})();";
+    }
+
+    private String iframeNavigationBridgeScript() {
+        return "(function(){"
+                + "if(window.__emmNavigationBridge)return window.__emmNavigationBridge.refresh();"
+                + "let observer=null;"
+
+                + "function absolute(src){"
+                + "if(!src)return '';"
+                + "try{const u=new URL(src,location.href);return /^https?:$/i.test(u.protocol)?u.href:'';}catch(e){return '';}"
+                + "}"
+
+                + "function sync(){"
+                + "const frame=document.querySelector('#emm');"
+                + "if(!frame)return;"
+                + "const src=absolute(frame.src||frame.getAttribute('src')||'');"
+                + "if(!src)return;"
+                + "const stack=window.__emmNavigationStack||[];"
+                + "if(stack[stack.length-1]!==src){"
+                + "stack.push(src);"
+                + "window.__emmNavigationStack=stack;"
+                + "}"
+                + "}"
+
+                + "sync();"
+
+                + "if(window.MutationObserver){"
+                + "observer=new MutationObserver(sync);"
+                + "observer.observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});"
+                + "}"
+
+                + "const bridge={refresh(){sync();},destroy(){observer?.disconnect();},};"
+                + "window.__emmNavigationBridge=bridge;"
                 + "})();";
     }
 }
