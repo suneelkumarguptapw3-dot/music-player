@@ -9,7 +9,8 @@
     "android:sync": "npx cap sync android",
     "android:open": "npx cap open android",
     "android:build": "npx cap sync android && cd android && ./gradlew assembleDebug",
-    "android:release": "npx cap sync android && cd android && ./gradlew assembleRelease"
+    "android:release": "npx cap sync android && cd android && ./gradlew assembleRelease",
+    "postinstall": "node scripts/patch-media-session.js"
   },
   "keywords": [
     "music",
