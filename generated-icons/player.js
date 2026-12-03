@@ -312,9 +312,21 @@ class Queue extends SlidePanel {
 
     bindDragAndDrop() {
         const container = this.panel;
+        let holdTimer = null;
+        let pointerId = null;
+        let pointerStart = null;
+
+        const finish = () => {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+            pointerId = null;
+            pointerStart = null;
+            this.dragged?.classList.remove("dragging");
+            this.dragged = null;
+        };
 
         const moveBefore = (dragged, target, clientX, clientY) => {
-            if (!target || target === dragged) return;
+            if (!dragged || !target || target === dragged) return;
 
             const items = [...container.querySelectorAll(".track")];
             const first = new Map(items.map(item => [item, item.getBoundingClientRect()]));
@@ -336,7 +348,7 @@ class Queue extends SlidePanel {
                 if (!dx && !dy) return;
                 item.animate(
                     [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }],
-                    { duration: 250, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+                    { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
                 );
             });
         };
@@ -346,11 +358,13 @@ class Queue extends SlidePanel {
             if (!track) return;
             this.dragged = track;
             track.classList.add("dragging");
-            e.dataTransfer.effectAllowed = "move";
-            e.dataTransfer.setData("text/plain", track.id);
-            const blank = new Image();
-            blank.src = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
-            e.dataTransfer.setDragImage(blank, 0, 0);
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", track.id);
+                const blank = new Image();
+                blank.src = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
+                e.dataTransfer.setDragImage(blank, 0, 0);
+            }
         });
 
         container.addEventListener("dragover", e => {
@@ -360,37 +374,42 @@ class Queue extends SlidePanel {
         });
 
         container.addEventListener("drop", e => e.preventDefault());
-        container.addEventListener("dragend", () => {
-            this.dragged?.classList.remove("dragging");
-            this.dragged = null;
-        });
+        container.addEventListener("dragend", finish);
 
         container.addEventListener("pointerdown", e => {
             if (e.pointerType === "mouse" || e.target.closest("button")) return;
+
             const track = e.target.closest(".track");
             if (!track) return;
-            this.dragged = track;
-            track.classList.add("dragging");
-            track.setPointerCapture?.(e.pointerId);
+
+            pointerId = e.pointerId;
+            pointerStart = { x: e.clientX, y: e.clientY };
+            holdTimer = setTimeout(() => {
+                if (pointerId !== e.pointerId) return;
+                this.dragged = track;
+                track.classList.add("dragging");
+                track.setPointerCapture?.(e.pointerId);
+                if (navigator.vibrate) navigator.vibrate(20);
+            }, 220);
         });
 
         container.addEventListener("pointermove", e => {
-            if (!this.dragged || e.pointerType === "mouse") return;
+            if (e.pointerId !== pointerId) return;
+
+            if (!this.dragged) {
+                const dx = Math.abs(e.clientX - pointerStart.x);
+                const dy = Math.abs(e.clientY - pointerStart.y);
+                if (dx > 10 || dy > 10) finish();
+                return;
+            }
+
             if (e.cancelable) e.preventDefault();
-            const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(".track");
-            moveBefore(this.dragged, target, e.clientX, e.clientY);
+            const hit = document.elementFromPoint(e.clientX, e.clientY);
+            moveBefore(this.dragged, hit?.closest(".track"), e.clientX, e.clientY);
         }, { passive: false });
 
-        container.addEventListener("pointerup", e => {
-            if (!this.dragged || e.pointerType === "mouse") return;
-            this.dragged.classList.remove("dragging");
-            this.dragged = null;
-        });
-
-        container.addEventListener("pointercancel", () => {
-            this.dragged?.classList.remove("dragging");
-            this.dragged = null;
-        });
+        container.addEventListener("pointerup", finish);
+        container.addEventListener("pointercancel", finish);
     }
 }
 
@@ -679,6 +698,7 @@ class AudioController {
 
         this.onTimeUpdate = () => {}; // set by MusicPlayer
         this.onPlayToggle = null;     // set by MusicPlayer
+        this.lastNativePositionUpdate = 0;
 
         this.bind();
     }
@@ -764,20 +784,26 @@ class AudioController {
 
     setMediaSession({ title, artist, album, artworkUrl }, { onNext, onPrev }) {
         const a = this.audio;
-        const artwork = [{ src: artworkUrl, sizes: "720x720", type: "image/webp" }];
-        const ms = "mediaSession" in navigator ? navigator.mediaSession : null;
+        const artistName = Array.isArray(artist) ? artist.join(", ") : (artist || "Artist Name");
+        const artwork = artworkUrl
+            ? [{ src: artworkUrl, sizes: "720x720", type: "image/webp" }]
+            : [];
+        const ms = navigator.mediaSession || null;
         const native = window.Capacitor?.Plugins?.MediaSession || null;
 
         if (ms) {
             ms.metadata = new MediaMetadata({
                 title,
-                artist: artist?.join?.(", ") || artist || "Artist Name",
+                artist: artistName,
                 album: album || "My Music",
                 artwork,
             });
         }
 
-        if (native) native.setMetadata({ title, artist: artist?.join?.(", ") || artist || "Artist Name", album: album || "My Music", artwork }).catch(() => {});
+        const nativeMetadata = native?.setMetadata
+            ? native.setMetadata({ title, artist: artistName, album: album || "My Music", artwork })
+            : null;
+        nativeMetadata?.catch?.(err => console.warn("Native media metadata unavailable:", err));
 
         const seek = (details, fallback) => {
             if (Number.isFinite(details?.seekTime)) {
@@ -788,11 +814,15 @@ class AudioController {
         };
 
         const handlers = {
-            play: () => a.play(),
-            pause: () => a.pause(),
-            seekbackward: details => seek(details, () => (a.currentTime = Math.max(0, a.currentTime - (details?.seekOffset ?? 10)))),
-            seekforward: details => seek(details, () => (a.currentTime = Math.min(a.duration || Infinity, a.currentTime + (details?.seekOffset ?? 10)))),
-            seekto: details => seek(details, () => {}),
+            play: () => a.paused ? a.play() : undefined,
+            pause: () => a.paused ? undefined : a.pause(),
+            seekbackward: details => seek(details, () => {
+                a.currentTime = Math.max(0, a.currentTime - 10);
+            }),
+            seekforward: details => seek(details, () => {
+                a.currentTime = Math.min(a.duration || Infinity, a.currentTime + 10);
+            }),
+            seekto: details => seek(details, () => undefined),
             previoustrack: onPrev,
             nexttrack: onNext,
             stop: () => {
@@ -802,25 +832,39 @@ class AudioController {
         };
 
         for (const [action, handler] of Object.entries(handlers)) {
-            try { ms?.setActionHandler(action, handler); } catch (_) {}
-            if (native) native.setActionHandler({ action }, details => handler(details || {})).catch(() => {});
+            try {
+                ms?.setActionHandler(action, handler);
+            } catch (err) {
+                console.warn(`Media action unavailable: ${action}`, err);
+            }
+
+            native?.setActionHandler?.({ action }, details => handler(details || {}))
+                ?.catch?.(err => console.warn(`Native media action unavailable: ${action}`, err));
         }
 
-        this.updateMediaSessionState();
+        this.updateMediaSessionState(true);
     }
 
-    updateMediaSessionState() {
+    updateMediaSessionState(force = false) {
         const a = this.audio;
+        const now = Date.now();
+        if (!force && now - this.lastNativePositionUpdate < 1000) return;
+        this.lastNativePositionUpdate = now;
+
         const playbackState = a.paused ? "paused" : "playing";
         if (navigator.mediaSession) navigator.mediaSession.playbackState = playbackState;
+
         const native = window.Capacitor?.Plugins?.MediaSession;
         if (native) {
-            native.setPlaybackState({ playbackState }).catch(() => {});
-            native.setPositionState({
-                duration: Number.isFinite(a.duration) ? a.duration : 0,
+            native.setPlaybackState?.({ playbackState })
+                ?.catch?.(err => console.warn("Native playback state unavailable:", err));
+
+            const duration = Number.isFinite(a.duration) ? a.duration : 0;
+            native.setPositionState?.({
+                duration,
                 playbackRate: a.playbackRate || 1,
-                position: Math.min(a.currentTime || 0, Number.isFinite(a.duration) ? a.duration : a.currentTime || 0),
-            }).catch(() => {});
+                position: Math.min(a.currentTime || 0, duration || (a.currentTime || 0)),
+            })?.catch?.(err => console.warn("Native playback position unavailable:", err));
         }
     }
 }
