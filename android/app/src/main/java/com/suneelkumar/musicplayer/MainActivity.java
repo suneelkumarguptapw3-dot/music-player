@@ -10,7 +10,9 @@ import android.view.WindowManager;
 import android.webkit.WebView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
@@ -38,6 +40,16 @@ public class MainActivity extends BridgeActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.setNavigationBarContrastEnforced(true);
         }
+
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(
+                getWindow().getDecorView().findViewById(android.R.id.content),
+                (view, insets) -> {
+                    int top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
+                    int bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
+                    view.setPadding(0, top, 0, bottom);
+                    return androidx.core.view.WindowInsetsCompat.CONSUMED;
+                }
+        );
 
         requestMediaNotificationPermission();
 
