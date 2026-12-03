@@ -13,22 +13,5 @@
     "allowMixedContent": false,
     "captureInput": true,
     "webContentsDebuggingEnabled": true
-  },
-  "plugins": {
-    "MediaSession": {
-      "foregroundService": "playback"
-    },
-    "StatusBar": {
-      "overlaysWebView": false,
-      "style": "DARK",
-      "backgroundColor": "#101014"
-    },
-    "SplashScreen": {
-      "launchAutoHide": true,
-      "launchShowDuration": 1500,
-      "backgroundColor": "#101014",
-      "androidScaleType": "CENTER_CROP",
-      "showSpinner": false
-    }
   }
 }

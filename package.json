@@ -9,8 +9,7 @@
     "android:sync": "npx cap sync android",
     "android:open": "npx cap open android",
     "android:build": "npx cap sync android && cd android && ./gradlew assembleDebug",
-    "android:release": "npx cap sync android && cd android && ./gradlew assembleRelease",
-    "postinstall": "node scripts/patch-media-session.js"
+    "android:release": "npx cap sync android && cd android && ./gradlew assembleRelease"
   },
   "keywords": [
     "music",
@@ -19,22 +18,9 @@
   ],
   "type": "commonjs",
   "dependencies": {
-    "@capacitor-community/keep-awake": "^8.0.1",
     "@capacitor/android": "^9.0.0",
-    "@capacitor/app": "^9.0.2",
-    "@capacitor/browser": "^9.0.2",
     "@capacitor/cli": "^9.0.0",
     "@capacitor/core": "^9.0.0",
-    "@capacitor/device": "^9.0.2",
-    "@capacitor/filesystem": "^9.0.0",
-    "@capacitor/haptics": "^9.0.0",
-    "@capacitor/keyboard": "^9.0.0",
-    "@capacitor/local-notifications": "^9.0.0",
-    "@capacitor/network": "^9.0.2",
-    "@capacitor/preferences": "^9.0.2",
-    "@capacitor/screen-orientation": "^9.0.2",
-    "@capacitor/share": "^9.0.2",
-    "@capacitor/splash-screen": "^9.0.2",
-    "@capacitor/status-bar": "^9.0.2"
+    "@jofr/capacitor-media-session": "^4.0.0"
   }
 }

@@ -1,10 +1,9 @@
-
 class Icons {
-    static play = `<svg xmlns="http://www.w3.org/2000/svg" height="53px" viewBox="0 -960 960 960" width="53px" fill="#e3e3e3"><path d="m383-310 267-170-267-170v340Zm97 230q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Zm0-60q142 0 241-99.5T820-480q0-142-99-241t-241-99q-141 0-240.5 99T140-480q0 141 99.5 240.5T480-140Zm0-340Z"/></svg>`;
-    static pause = `<svg xmlns="http://www.w3.org/2000/svg" height="53px" viewBox="0 -960 960 960" width="53px" fill="#e3e3e3"><path d="M370-320h60v-320h-60v320Zm160 0h60v-320h-60v320ZM480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Zm0-60q142 0 241-99.5T820-480q0-142-99-241t-241-99q-141 0-240.5 99T140-480q0 141 99.5 240.5T480-140Zm0-340Z"/></svg>`;
-    static remove = `<svg xmlns="http://www.w3.org/2000/svg" height="30px" viewBox="0 -960 960 960" width="30px" fill="#e3e3e3"><path d="M267.33-120q-27.5 0-47.08-19.58-19.58-19.59-19.58-47.09V-740H160v-66.67h192V-840h256v33.33h192V-740h-40.67v553.33q0 27-19.83 46.84Q719.67-120 692.67-120H267.33Zm425.34-620H267.33v553.33h425.34V-740Zm-328 469.33h66.66v-386h-66.66v386Zm164 0h66.66v-386h-66.66v386ZM267.33-740v553.33V-740Z"/></svg>`;
-    static note = `<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M287-167q-47-47-47-113t47-113q47-47 113-47 23 0 42.5 5.5T480-418v-422h240v160H560v400q0 66-47 113t-113 47q-66 0-113-47Z"/></svg>`;
-    static artist = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="#e3e3e3"><path d="M748-560h132v60h-83v235q0 47-29 76t-76 29q-47 0-76-29t-29-76q0-47 29-76t76-29q17 0 31 4t25 12v-206ZM80-160v-94q0-32 17-61.5t51-44.5q75-33 133.5-46.5T400-420q47 0 90.5 7.5T581-388q-12 11-21 22.5T544-340q-32-10-68-15t-76-5q-58 0-109 11t-119 43q-16 8-24 22.5t-8 29.5v34h390q4 19 11.5 34t18.5 26H80Zm212-363q-42-42-42-108t42-108q42-42 108-42t108 42q42 42 42 108t-42 108q-42 42-108 42t-108-42Zm172.5-43.5Q490-592 490-631t-25.5-64.5Q439-721 400-721t-64.5 25.5Q310-670 310-631t25.5 64.5Q361-541 400-541t64.5-25.5ZM400-631Zm0 411Z"/></svg>`;
+    static play = `<svg xmlns="http://www.w3.org/2000/svg" height="53px" viewBox="http://www.w3.org/2000/svg" width="53px" fill="#e3e3e3"><path d="m383-310 267-170-267-170v340Zm97 230q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Zm0-60q142 0 241-99.5T820-480q0-142-99-241t-241-99q-141 0-240.5 99T140-480q0 141 99.5 240.5T480-140Zm0-340Z"/></svg>`;
+    static pause = `<svg xmlns="http://www.w3.org/2000/svg" height="53px" viewBox="http://www.w3.org/2000/svg" width="53px" fill="#e3e3e3"><path d="M370-320h60v-320h-60v320Zm160 0h60v-320h-60v320ZM480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Zm0-60q142 0 241-99.5T820-480q0-142-99-241t-241-99q-141 0-240.5 99T140-480q0 141 99.5 240.5T480-140Zm0-340Z"/></svg>`;
+    static remove = `<svg xmlns="http://www.w3.org/2000/svg" height="30px" viewBox="http://www.w3.org/2000/svg" width="30px" fill="#e3e3e3"><path d="M267.33-120q-27.5 0-47.08-19.58-19.58-19.59-19.58-47.09V-740H160v-66.67h192V-840h256v33.33h192V-740h-40.67v553.33q0 27-19.83 46.84Q719.67-120 692.67-120H267.33Zm425.34-620H267.33v553.33h425.34V-740Zm-328 469.33h66.66v-386h-66.66v386Zm164 0h66.66v-386h-66.66v386ZM267.33-740v553.33V-740Z"/></svg>`;
+    static note = `<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="http://www.w3.org/2000/svg" width="24px" fill="currentColor"><path d="M287-167q-47-47-47-113t47-113q47-47 113-47 23 0 42.5 5.5T480-418v-422h240v160H560v400q0 66-47 113t-113 47q-66 0-113-47Z"/></svg>`;
+    static artist = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="http://www.w3.org/2000/svg" fill="#e3e3e3"><path d="M748-560h132v60h-83v235q0 47-29 76t-76 29q-47 0-76-29t-29-76q0-47 29-76t76-29q17 0 31 4t25 12v-206ZM80-160v-94q0-32 17-61.5t51-44.5q75-33 133.5-46.5T400-420q47 0 90.5 7.5T581-388q-12 11-21 22.5T544-340q-32-10-68-15t-76-5q-58 0-109 11t-119 43q-16 8-24 22.5t-8 29.5v34h390q4 19 11.5 34t18.5 26H80Zm212-363q-42-42-42-108t42-108q42-42 108-42t108 42q42 42 42 108t-42 108q-42 42-108 42t-108-42Zm172.5-43.5Q490-592 490-631t-25.5-64.5Q439-721 400-721t-64.5 25.5Q310-670 310-631t25.5 64.5Q361-541 400-541t64.5-25.5ZM400-631Zm0 411Z"/></svg>`;
 }
 
 /* ---------- Helpers ------------------------------------------------------ */
@@ -314,51 +313,81 @@ class Queue extends SlidePanel {
     bindDragAndDrop() {
         const container = this.panel;
 
-        container.addEventListener("dragstart", e => {
-            this.dragged = e.target.closest(".track");
-            if (!this.dragged) return;
-            this.dragged.classList.add("dragging");
+        const moveBefore = (dragged, target, clientX, clientY) => {
+            if (!target || target === dragged) return;
 
-            const blank = new Image();
-            blank.src = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
-            e.dataTransfer.setDragImage(blank, 0, 0);
-            e.dataTransfer.effectAllowed = "move";
-            e.dataTransfer.setData("text/plain", "");
-        });
-
-        container.addEventListener("dragover", e => {
-            e.preventDefault();
-            const target = e.target.closest(".track");
-            if (!target || !this.dragged || target === this.dragged) return;
-
-            // FLIP animation: first positions
             const items = [...container.querySelectorAll(".track")];
-            const first = new Map(items.map(i => [i, i.getBoundingClientRect()]));
-
+            const first = new Map(items.map(item => [item, item.getBoundingClientRect()]));
             const rect = target.getBoundingClientRect();
             const isColumn = getComputedStyle(container).flexDirection.startsWith("column");
             const after = isColumn
-                ? e.clientY > rect.top + rect.height / 2
-                : e.clientX > rect.left + rect.width / 2;
+                ? clientY > rect.top + rect.height / 2
+                : clientX > rect.left + rect.width / 2;
             const reference = after ? target.nextElementSibling : target;
-            if (reference === this.dragged) return;
+            if (reference === dragged) return;
 
-            container.insertBefore(this.dragged, reference);
+            container.insertBefore(dragged, reference);
 
             items.forEach(item => {
                 const from = first.get(item);
                 const to = item.getBoundingClientRect();
                 const dx = from.left - to.left;
                 const dy = from.top - to.top;
-                if (dx === 0 && dy === 0) return;
+                if (!dx && !dy) return;
                 item.animate(
                     [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }],
                     { duration: 250, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
                 );
             });
+        };
+
+        container.addEventListener("dragstart", e => {
+            const track = e.target.closest(".track");
+            if (!track) return;
+            this.dragged = track;
+            track.classList.add("dragging");
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", track.id);
+            const blank = new Image();
+            blank.src = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
+            e.dataTransfer.setDragImage(blank, 0, 0);
         });
 
+        container.addEventListener("dragover", e => {
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+            moveBefore(this.dragged, e.target.closest(".track"), e.clientX, e.clientY);
+        });
+
+        container.addEventListener("drop", e => e.preventDefault());
         container.addEventListener("dragend", () => {
+            this.dragged?.classList.remove("dragging");
+            this.dragged = null;
+        });
+
+        container.addEventListener("pointerdown", e => {
+            if (e.pointerType === "mouse" || e.target.closest("button")) return;
+            const track = e.target.closest(".track");
+            if (!track) return;
+            this.dragged = track;
+            track.classList.add("dragging");
+            track.setPointerCapture?.(e.pointerId);
+        });
+
+        container.addEventListener("pointermove", e => {
+            if (!this.dragged || e.pointerType === "mouse") return;
+            if (e.cancelable) e.preventDefault();
+            const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(".track");
+            moveBefore(this.dragged, target, e.clientX, e.clientY);
+        }, { passive: false });
+
+        container.addEventListener("pointerup", e => {
+            if (!this.dragged || e.pointerType === "mouse") return;
+            this.dragged.classList.remove("dragging");
+            this.dragged = null;
+        });
+
+        container.addEventListener("pointercancel", () => {
             this.dragged?.classList.remove("dragging");
             this.dragged = null;
         });
@@ -673,10 +702,12 @@ class AudioController {
         a.addEventListener("play", () => {
             this.playButton.innerHTML = Icons.pause;
             document.querySelector(".playing")?.classList.remove("paused");
+            this.updateMediaSessionState();
         });
         a.addEventListener("pause", () => {
             this.playButton.innerHTML = Icons.play;
             document.querySelector(".playing")?.classList.add("paused");
+            this.updateMediaSessionState();
         });
 
         this.playButton.addEventListener("click", () => this.toggle());
@@ -711,6 +742,7 @@ class AudioController {
         this.progress.value = pct;
         this.progress.style.setProperty("--played-progress", `${pct}%`);
         this.currentTimeEl.textContent = Utils.formatTime(this.audio.currentTime);
+        this.updateMediaSessionState();
     }
 
     updateBuffer() {
@@ -731,22 +763,65 @@ class AudioController {
     }
 
     setMediaSession({ title, artist, album, artworkUrl }, { onNext, onPrev }) {
-        if (!("mediaSession" in navigator)) return;
-        const ms = navigator.mediaSession;
         const a = this.audio;
+        const artwork = [{ src: artworkUrl, sizes: "720x720", type: "image/webp" }];
+        const ms = "mediaSession" in navigator ? navigator.mediaSession : null;
+        const native = window.Capacitor?.Plugins?.MediaSession || null;
 
-        ms.metadata = new MediaMetadata({
-            title,
-            artist: artist || "Artist Name",
-            album: album || "My Music",
-            artwork: [{ src: artworkUrl, sizes: "720x720", type: "image/webp" }],
-        });
-        ms.setActionHandler("play", () => a.play());
-        ms.setActionHandler("pause", () => a.pause());
-        ms.setActionHandler("seekbackward", () => (a.currentTime = Math.max(0, a.currentTime - 5)));
-        ms.setActionHandler("seekforward", () => (a.currentTime = Math.min(a.duration || Infinity, a.currentTime + 5)));
-        ms.setActionHandler("nexttrack", onNext);
-        ms.setActionHandler("previoustrack", onPrev);
+        if (ms) {
+            ms.metadata = new MediaMetadata({
+                title,
+                artist: artist?.join?.(", ") || artist || "Artist Name",
+                album: album || "My Music",
+                artwork,
+            });
+        }
+
+        if (native) native.setMetadata({ title, artist: artist?.join?.(", ") || artist || "Artist Name", album: album || "My Music", artwork }).catch(() => {});
+
+        const seek = (details, fallback) => {
+            if (Number.isFinite(details?.seekTime)) {
+                a.currentTime = Math.min(a.duration || Infinity, Math.max(0, details.seekTime));
+            } else {
+                fallback();
+            }
+        };
+
+        const handlers = {
+            play: () => a.play(),
+            pause: () => a.pause(),
+            seekbackward: details => seek(details, () => (a.currentTime = Math.max(0, a.currentTime - (details?.seekOffset ?? 10)))),
+            seekforward: details => seek(details, () => (a.currentTime = Math.min(a.duration || Infinity, a.currentTime + (details?.seekOffset ?? 10)))),
+            seekto: details => seek(details, () => {}),
+            previoustrack: onPrev,
+            nexttrack: onNext,
+            stop: () => {
+                a.pause();
+                a.currentTime = 0;
+            },
+        };
+
+        for (const [action, handler] of Object.entries(handlers)) {
+            try { ms?.setActionHandler(action, handler); } catch (_) {}
+            if (native) native.setActionHandler({ action }, details => handler(details || {})).catch(() => {});
+        }
+
+        this.updateMediaSessionState();
+    }
+
+    updateMediaSessionState() {
+        const a = this.audio;
+        const playbackState = a.paused ? "paused" : "playing";
+        if (navigator.mediaSession) navigator.mediaSession.playbackState = playbackState;
+        const native = window.Capacitor?.Plugins?.MediaSession;
+        if (native) {
+            native.setPlaybackState({ playbackState }).catch(() => {});
+            native.setPositionState({
+                duration: Number.isFinite(a.duration) ? a.duration : 0,
+                playbackRate: a.playbackRate || 1,
+                position: Math.min(a.currentTime || 0, Number.isFinite(a.duration) ? a.duration : a.currentTime || 0),
+            }).catch(() => {});
+        }
     }
 }
 
