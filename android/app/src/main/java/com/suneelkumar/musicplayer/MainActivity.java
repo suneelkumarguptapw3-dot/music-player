@@ -32,69 +32,103 @@ public class MainActivity extends BridgeActivity {
             public void onPageLoaded(WebView webView) {
                 String bridgeScript = """
                 (() => {
-                  const findAudio = () => document.querySelector('audio') || document.querySelector('video[autoplay]');
-                  const plugin = () => window.Capacitor?.Plugins?.MediaSession;
+                  const findAudio = () => document.querySelector('audio');
+                  const native = () => window.Capacitor?.Plugins?.MediaSession;
+                  let currentAudio = null;
                   let lastSrc = '';
+                  let lastPlaybackState = '';
+                  let lastPositionUpdate = 0;
 
-                  const metadata = () => {
+                  const syncMetadata = () => {
                     const audio = findAudio();
-                    if (!audio) return;
+                    if (!audio || !native()) return;
+                    const src = audio.currentSrc || audio.src;
+                    if (!src || src === lastSrc) return;
+                    lastSrc = src;
+
                     const title = document.querySelector('#song-title, [data-song-title], h1')?.textContent?.trim()
                       || document.title || 'Music Player';
                     const artist = document.querySelector('.artist-name, [data-artist], #song-artist')?.textContent?.trim()
                       || 'Music Player';
                     const album = document.querySelector('[data-album]')?.textContent?.trim() || 'Music';
-                    const artwork = document.querySelector('#artwork, .artwork img, .album img, img')?.src
+                    const artwork = document.querySelector('#artwork, .artwork img, .album img')?.currentSrc
+                      || document.querySelector('#artwork, .artwork img, .album img')?.src
                       || location.origin + '/icon.svg';
 
-                    if (audio.src === lastSrc && !audio.paused) return;
-                    lastSrc = audio.src;
-                    plugin()?.setMetadata({
+                    native().setMetadata({
                       title, artist, album,
-                      artwork: [{ src: artwork, sizes: '512x512', type: 'image/webp' }]
+                      artwork: [{ src: artwork, sizes: '512x512', type: 'image/png' }]
                     }).catch(() => {});
                   };
 
-                  const sync = () => {
+                  const syncPlayback = () => {
                     const audio = findAudio();
-                    const native = plugin();
-                    if (!audio || !native) return;
+                    if (!audio || !native()) return;
+                    const state = audio.paused ? 'paused' : 'playing';
+                    if (state !== lastPlaybackState) {
+                      lastPlaybackState = state;
+                      native().setPlaybackState({ playbackState: state }).catch(() => {});
+                    }
+                  };
 
-                    metadata();
-                    native.setPlaybackState({ playbackState: audio.paused ? 'paused' : 'playing' }).catch(() => {});
-                    native.setPositionState({
-                      duration: Number.isFinite(audio.duration) ? audio.duration : 0,
-                      position: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
+                  const syncPosition = () => {
+                    const audio = findAudio();
+                    if (!audio || !native() || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+                    const now = Date.now();
+                    if (now - lastPositionUpdate < 1000) return;
+                    lastPositionUpdate = now;
+                    native().setPositionState({
+                      duration: audio.duration,
+                      position: audio.currentTime,
                       playbackRate: audio.playbackRate || 1
                     }).catch(() => {});
                   };
 
-                  const install = () => {
-                    const native = plugin();
+                  const bindAudio = () => {
                     const audio = findAudio();
-                    if (!native || !audio) return;
+                    if (!audio || audio === currentAudio || !native()) return;
+                    currentAudio = audio;
+                    lastSrc = '';
+                    lastPlaybackState = '';
 
-                    native.setActionHandler({ action: 'play' }, () => audio.play());
-                    native.setActionHandler({ action: 'pause' }, () => audio.pause());
-                    native.setActionHandler({ action: 'seekbackward' }, details => {
+                    audio.preload = 'auto';
+                    audio.addEventListener('play', () => {
+                      syncMetadata();
+                      syncPlayback();
+                      syncPosition();
+                    });
+                    audio.addEventListener('pause', syncPlayback);
+                    audio.addEventListener('ended', syncPlayback);
+                    audio.addEventListener('loadedmetadata', () => {
+                      syncMetadata();
+                      syncPosition();
+                    });
+                    audio.addEventListener('timeupdate', syncPosition);
+
+                    native().setActionHandler({ action: 'play' }, () => audio.play().catch(() => {}));
+                    native().setActionHandler({ action: 'pause' }, () => audio.pause());
+                    native().setActionHandler({ action: 'seekbackward' }, details => {
                       audio.currentTime = Math.max(0, audio.currentTime - (details.seekTime || 10));
+                      syncPosition();
                     });
-                    native.setActionHandler({ action: 'seekforward' }, details => {
+                    native().setActionHandler({ action: 'seekforward' }, details => {
                       audio.currentTime = Math.min(audio.duration || Infinity, audio.currentTime + (details.seekTime || 10));
+                      syncPosition();
+                    });
+                    native().setActionHandler({ action: 'nexttrack' }, () => {
+                      if (typeof window.play_next_song === 'function') window.play_next_song();
+                    });
+                    native().setActionHandler({ action: 'previoustrack' }, () => {
+                      if (typeof window.play_prev_song === 'function') window.play_prev_song();
                     });
 
-                    ['play','pause','ended','timeupdate','durationchange','loadedmetadata','ratechange'].forEach(type => {
-                      if (!audio.dataset.nativeMediaBound) {
-                        audio.addEventListener(type, sync);
-                      }
-                    });
-                    audio.dataset.nativeMediaBound = '1';
-                    sync();
+                    syncMetadata();
+                    syncPlayback();
+                    syncPosition();
                   };
 
-                  install();
-                  new MutationObserver(() => install()).observe(document.documentElement, { childList: true, subtree: true });
-                  setInterval(sync, 1000);
+                  bindAudio();
+                  setInterval(bindAudio, 2000);
                 })();
                 """;
                 webView.evaluateJavascript(bridgeScript, null);
