@@ -88,7 +88,7 @@ public class MainActivity extends BridgeActivity {
                 + "if(!window.Capacitor?.Plugins?.MediaSession)return;"
                 + "if(window.__nativeMediaBridge)return window.__nativeMediaBridge.refresh();"
                 + "const native=window.Capacitor.Plugins.MediaSession;"
-                + "let audio=null, observer=null, handlersBound=false, lastKey='', lastPositionUpdate=0, lastPlaybackState='';"
+                + "let audio=null, observer=null, handlersBound=false, positionTimer=null, lastKey='', lastPositionUpdate=0, lastPlaybackState='';"
 
                 + "function absolute(src){"
                 + "if(!src)return '';"
@@ -152,7 +152,8 @@ public class MainActivity extends BridgeActivity {
                 + "audio.addEventListener('seeking',syncPosition);"
                 + "audio.addEventListener('seeked',syncPosition);"
                 + "audio.addEventListener('ratechange',syncPosition);"
-                + "syncMetadata(true);syncPosition();"
+                + "if(!window.__nativePositionTimer){window.__nativePositionTimer=setInterval(()=>{if(audio&&!audio.paused)syncPosition(true);},1000);}"
+                + "syncMetadata(true);syncPosition(true);"
                 + "}"
 
                 + "bindActions();bindAudio();"
