@@ -16,7 +16,7 @@
   },
   "plugins": {
     "MediaSession": {
-      "foregroundService": "always"
+      "foregroundService": "playback"
     }
   }
 }
