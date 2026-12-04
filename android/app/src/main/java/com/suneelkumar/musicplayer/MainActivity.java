@@ -390,6 +390,13 @@ public class MainActivity extends BridgeActivity {
 
     private String themeColorBridgeScript() {
         return "(function(){"
+                + "window.setPWAThemeColor=function(color){"
+                + "if(typeof color==='string'&&/^#[0-9A-Fa-f]{6}$/.test(color)){"
+                + "let meta=document.querySelector('meta[name=\"theme-color\"]');"
+                + "if(!meta){meta=document.createElement('meta');meta.name='theme-color';document.head.appendChild(meta);}"
+                + "meta.setAttribute('content',color);"
+                + "try{AndroidTheme?.setThemeColor(color);}catch(e){}"
+                + "}};"
                 + "if(window.__emmThemeBridge){window.__emmThemeBridge.sync();return;}"
                 + "let observers=[],last='';"
                 + "function sync(){"
