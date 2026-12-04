@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.app.ActivityCompat;
@@ -48,7 +49,9 @@ public class MainActivity extends BridgeActivity {
                 (view, insets) -> {
                     int top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
                     int bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
-                    view.setPadding(0, top, 0, bottom);
+                    if (view.getPaddingTop() != top || view.getPaddingBottom() != bottom) {
+                        view.setPadding(0, top, 0, bottom);
+                    }
                     return androidx.core.view.WindowInsetsCompat.CONSUMED;
                 }
         );
@@ -56,7 +59,15 @@ public class MainActivity extends BridgeActivity {
         requestMediaNotificationPermission();
 
         if (getBridge() != null) {
-            getBridge().getWebView().addJavascriptInterface(
+            WebView webView = getBridge().getWebView();
+            webView.setLayerType(WebView.LAYER_TYPE_HARDWARE, null);
+            webView.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
+            webView.setScrollBarStyle(WebView.SCROLLBARS_INSIDE_OVERLAY);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+            }
+
+            webView.addJavascriptInterface(
                     new AndroidThemeBridge(),
                     "AndroidTheme"
             );
@@ -66,9 +77,11 @@ public class MainActivity extends BridgeActivity {
                     webView.post(() -> webView.evaluateJavascript(mediaSessionBridgeScript(), null));
                     webView.post(() -> webView.evaluateJavascript(iframeNavigationBridgeScript(), null));
                     webView.post(() -> webView.evaluateJavascript(themeColorBridgeScript(), null));
+                    webView.post(() -> webView.evaluateJavascript(performanceBridgeScript(), null));
                     webView.postDelayed(() -> webView.evaluateJavascript(mediaSessionBridgeScript(), null), 750);
                     webView.postDelayed(() -> webView.evaluateJavascript(iframeNavigationBridgeScript(), null), 750);
                     webView.postDelayed(() -> webView.evaluateJavascript(themeColorBridgeScript(), null), 750);
+                    webView.postDelayed(() -> webView.evaluateJavascript(performanceBridgeScript(), null), 750);
                     webView.postDelayed(() -> webView.evaluateJavascript(mediaSessionBridgeScript(), null), 2500);
                 }
             });
@@ -83,6 +96,10 @@ public class MainActivity extends BridgeActivity {
             );
             getBridge().getWebView().postDelayed(
                     () -> getBridge().eval(themeColorBridgeScript(), null),
+                    1000
+            );
+            getBridge().getWebView().postDelayed(
+                    () -> getBridge().eval(performanceBridgeScript(), null),
                     1000
             );
         }
@@ -346,6 +363,28 @@ public class MainActivity extends BridgeActivity {
 
                 + "const bridge={refresh(){sync();},destroy(){observer?.disconnect();},};"
                 + "window.__emmNavigationBridge=bridge;"
+                + "})();";
+    }
+
+    private String performanceBridgeScript() {
+        return "(function(){"
+                + "if(window.__emmPerformanceBridge)return window.__emmPerformanceBridge.refresh();"
+                + "const frame=document.querySelector('#emm');"
+                + "if(frame){"
+                + "frame.style.transform='translateZ(0)';"
+                + "frame.style.willChange='transform';"
+                + "frame.style.contain='layout paint style';"
+                + "frame.style.backfaceVisibility='hidden';"
+                + "frame.style.WebkitBackfaceVisibility='hidden';"
+                + "}"
+                + "const player=document.querySelector('#player');"
+                + "if(player){"
+                + "player.style.transform='translateZ(0)';"
+                + "player.style.backfaceVisibility='hidden';"
+                + "player.style.WebkitBackfaceVisibility='hidden';"
+                + "player.style.willChange='transform, opacity';"
+                + "}"
+                + "window.__emmPerformanceBridge={refresh(){const f=document.querySelector('#emm');if(f){f.style.transform='translateZ(0)';f.style.willChange='transform';}}};"
                 + "})();";
     }
 
