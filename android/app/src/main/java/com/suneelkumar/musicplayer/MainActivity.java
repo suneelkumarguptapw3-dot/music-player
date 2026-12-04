@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.app.ActivityCompat;
@@ -55,13 +56,19 @@ public class MainActivity extends BridgeActivity {
         requestMediaNotificationPermission();
 
         if (getBridge() != null) {
+            getBridge().getWebView().addJavascriptInterface(
+                    new AndroidThemeBridge(),
+                    "AndroidTheme"
+            );
             getBridge().addWebViewListener(new WebViewListener() {
                 @Override
                 public void onPageLoaded(WebView webView) {
                     webView.post(() -> webView.evaluateJavascript(mediaSessionBridgeScript(), null));
                     webView.post(() -> webView.evaluateJavascript(iframeNavigationBridgeScript(), null));
+                    webView.post(() -> webView.evaluateJavascript(themeColorBridgeScript(), null));
                     webView.postDelayed(() -> webView.evaluateJavascript(mediaSessionBridgeScript(), null), 750);
                     webView.postDelayed(() -> webView.evaluateJavascript(iframeNavigationBridgeScript(), null), 750);
+                    webView.postDelayed(() -> webView.evaluateJavascript(themeColorBridgeScript(), null), 750);
                     webView.postDelayed(() -> webView.evaluateJavascript(mediaSessionBridgeScript(), null), 2500);
                 }
             });
@@ -72,6 +79,10 @@ public class MainActivity extends BridgeActivity {
             );
             getBridge().getWebView().postDelayed(
                     () -> getBridge().eval(iframeNavigationBridgeScript(), null),
+                    1000
+            );
+            getBridge().getWebView().postDelayed(
+                    () -> getBridge().eval(themeColorBridgeScript(), null),
                     1000
             );
         }
@@ -336,5 +347,82 @@ public class MainActivity extends BridgeActivity {
                 + "const bridge={refresh(){sync();},destroy(){observer?.disconnect();},};"
                 + "window.__emmNavigationBridge=bridge;"
                 + "})();";
+    }
+
+    private String themeColorBridgeScript() {
+        return "(function(){"
+                + "if(window.__emmThemeBridge){window.__emmThemeBridge.sync();return;}"
+                + "let observers=[],last='';"
+                + "function sync(){"
+                + "let meta=document.querySelector('meta[name=\"theme-color\"]');"
+                + "let frame=document.querySelector('#emm');"
+                + "try{if(!meta&&frame?.contentDocument){meta=frame.contentDocument.querySelector('meta[name=\"theme-color\"]');}}catch(e){}"
+                + "if(!meta&&frame){try{meta=frame.contentDocument?.querySelector('meta[name=\"theme-color\"]');}catch(e){}}"
+                + "const color=(meta?.getAttribute('content')||'#171616').trim();"
+                + "if(color===last)return;last=color;"
+                + "try{AndroidTheme?.setThemeColor(color);}catch(e){}"
+                + "}"
+                + "function observeDocument(doc){"
+                + "if(!doc||typeof MutationObserver==='undefined')return;"
+                + "const observer=new MutationObserver(sync);"
+                + "observer.observe(doc.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['content','name']});"
+                + "observers.push(observer);"
+                + "}"
+                + "sync();observeDocument(document);"
+                + "const frame=document.querySelector('#emm');"
+                + "if(frame){"
+                + "const attach=()=>{try{observeDocument(frame.contentDocument);}catch(e){}sync();};"
+                + "frame.removeEventListener('load',attach);frame.addEventListener('load',attach);"
+                + "try{attach();}catch(e){}"
+                + "}"
+                + "window.__emmThemeBridge={sync,destroy(){observers.forEach(o=>o.disconnect());observers=[];}};"
+                + "})();";
+    }
+
+    @JavascriptInterface
+    public void setThemeColor(String color) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            getWindow().setStatusBarColor(Color.parseColor(color));
+        }
+    }
+
+    private class AndroidThemeBridge {
+        @JavascriptInterface
+        public void setStatusBarColor(String color) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                getWindow().setStatusBarColor(Color.parseColor(color));
+            }
+        }
+
+        @JavascriptInterface
+        public void setNavigationBarColor(String color) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                getWindow().setNavigationBarColor(Color.parseColor(color));
+            }
+        }
+
+        @JavascriptInterface
+        public void setThemeColor(String color) {
+            runOnUiThread(() -> {
+                if (color == null || !color.matches("#[0-9A-Fa-f]{6}")) return;
+
+                Window window = getWindow();
+                int parsed = Color.parseColor(color);
+                window.setStatusBarColor(parsed);
+                window.setNavigationBarColor(parsed);
+
+                double luminance = (
+                        0.2126 * Color.red(parsed)
+                        + 0.7152 * Color.green(parsed)
+                        + 0.0722 * Color.blue(parsed)
+                ) / 255.0;
+
+                WindowInsetsControllerCompat controller =
+                        WindowCompat.getInsetsController(window, window.getDecorView());
+                boolean useLightIcons = luminance < 0.55;
+                controller.setAppearanceLightStatusBars(!useLightIcons);
+                controller.setAppearanceLightNavigationBars(!useLightIcons);
+            });
+        }
     }
 }
