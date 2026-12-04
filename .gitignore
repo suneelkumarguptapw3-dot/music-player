@@ -5,3 +5,6 @@ android/build/
 android/local.properties
 www/
 *.log
+.signing/
+*.jks
+*.keystore
