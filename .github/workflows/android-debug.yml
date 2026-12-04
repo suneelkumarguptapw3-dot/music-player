@@ -43,8 +43,11 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug
 
+      - name: Name APK as v22
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/music-player-v22.apk
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: music-player-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: music-player-v22-debug-apk
+          path: android/app/build/outputs/apk/debug/music-player-v22.apk
