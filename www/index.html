@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <script src="/embedded-runtime.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#171616">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Music Player">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/svg+xml" href="/icon.svg">
+    <link rel="stylesheet" href="/static/background.css" type="text/css" />
+    <link rel="stylesheet" href="/static/search.css">
+    <link rel="stylesheet" href="/static/global.css">
+    <link rel="stylesheet" href="/static/contextmenu.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="/static/cards.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="/static/bar.css" type="text/css" media="all" />
+    <title>Document</title>
+    <script src="/static/cards.js"></script>
+
+</head>
+
+<body>
+    <nav class="navbar">
+        <header>
+            <img src="/icon.svg" alt="lmusic" srcset="">
+        </header>
+        <div class="search-container">
+            <div class="search-bar">
+                <input type="text" id="search-input">
+                <button id="search-button">
+                    <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px"
+                        fill="#FFFFFF">
+                        <path
+                            d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z" />
+                    </svg>
+                </button>
+            </div>
+            <div class="search-results"></div>
+        </div>
+        <div id="auth-buttons">
+            <a href="/login" id="login-button" hidden>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" height="30px" width="30px" fill="#e3e3e3">
+                    <path
+                        d="M20.03,35V32.22H32.22V7.78H20.03V5H32.22q1.12,0 1.95,0.83T35,7.78V32.22q0,1.12-0.83,1.95T32.22,35H20.03Zm-2.64-7.36l-1.96-2l4.25-4.25H5V18.61H19.63l-4.25-4.25l1.96-2L25,20.03l-7.61,7.61Z" />
+                </svg>
+                <div>Login</div>
+            </a>
+
+            <button type="button" id="logout-button" hidden>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" height="30px" width="30px" fill="#e3e3e3">
+                    <path
+                        d="M7.78,35q-1.12,0-1.95-0.83T5,32.22V7.78Q5,6.65 5.83,5.83T7.78,5H19.97V7.78H7.78V32.22H19.97V35H7.78Zm19.61-7.36l-1.96-2l4.25-4.25H15V18.61H29.63l-4.25-4.25l1.96-2L35,20.03l-7.61,7.61Z" />
+                </svg>
+                <div>Logout</div>
+            </button>
+        </div>
+
+    </nav>
+    <script src="/static/search.js"></script>
+    <style>
+        .navbar {
+            position: sticky;
+            top: 0;
+            height: 50px;
+            display: flex;
+            width: 100vw;
+            align-items: center;
+            z-index: 5;
+            backdrop-filter: blur(20px);
+            background-color: rgba(31, 31, 30, 0.308);
+        }
+
+        #auth-buttons {
+            display: flex;
+            align-items: center;
+            margin-left: auto;
+            padding-right: 16px;
+        }
+
+        #auth-buttons>* {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            height: 36px;
+            padding: 0 16px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 999px;
+            background-color: rgba(56, 56, 56, 0.4);
+            color: #e3e3e3;
+            font: 500 14px/1 inherit;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s, transform 0.1s;
+        }
+
+        #auth-buttons>[hidden] {
+            display: none;
+        }
+
+        #auth-buttons>*:hover {
+            background-color: rgba(255, 255, 255, 0.14);
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+
+        #auth-buttons>*:active {
+            transform: scale(0.97);
+        }
+
+        #auth-buttons>*:focus-visible {
+            outline: 2px solid #8ab4ff;
+            outline-offset: 2px;
+        }
+
+        #auth-buttons>*:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #auth-buttons svg {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+        }
+    </style>
+    <script>
+        const loginButton = document.getElementById("login-button");
+        const logoutButton = document.getElementById("logout-button");
+        const logoutLabel = logoutButton.querySelector("div");
+
+        function setAuthState(authenticated) {
+            loginButton.hidden = authenticated;
+            logoutButton.hidden = !authenticated;
+        }
+
+        async function updateAuthButtons() {
+            try {
+                const response = await fetch("/api/me", { credentials: "same-origin" });
+                if (!response.ok) throw new Error("Authentication check failed");
+
+                const data = await response.json();
+                setAuthState(Boolean(data.authenticated));
+            } catch (error) {
+                console.error("Authentication error:", error);
+                setAuthState(false); // fall back to showing Login
+            }
+        }
+
+        logoutButton.addEventListener("click", async () => {
+            logoutButton.disabled = true;
+            logoutLabel.textContent = "Logging out...";
+
+            try {
+                const response = await fetch("/logout", {
+                    method: "POST",
+                    credentials: "same-origin"
+                });
+                if (!response.ok) throw new Error("Logout failed");
+
+                window.location.href = "/login";
+            } catch (error) {
+                console.error(error);
+                logoutButton.disabled = false;
+                logoutLabel.textContent = "Logout";
+                alert("Unable to logout. Please try again.");
+            }
+        });
+
+        updateAuthButtons();
+    </script>
+
+    <div class="download" style="display: none;">
+        <input id="input" type="text">
+        <button id="submit">submit</button>
+    </div>
+    <script>
+
+        const queryString = window.location.search;
+        const urlParams = new URLSearchParams(queryString);
+        const audio_id = urlParams.get('song');
+        document.getElementById("submit").addEventListener("click", async () => {
+            const url = document.getElementById("input").value;
+            document.getElementById("input").value = "";
+            try {
+                const response = await fetch("/download", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const data = await response.text();
+
+                location.reload();
+
+            } catch (error) {
+                console.error("Download failed:", error);
+            }
+        });
+    </script>
+
+
+    <div class="container">
+        <div>
+            <h2>Tracks</h2>
+            <button onclick="this.play_all()" id="play-tracks-all">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" height="40px" width="40px" fill="#e3e3e3">
+                    <path
+                        d="M13.33,31.58V8.25L31.67,19.92L13.33,31.58Zm2.78-11.67Zm0,6.61L26.5,19.92L16.11,13.31V26.53Z" />
+                </svg>
+                <h3>Play All</h3>
+            </button>
+        </div>
+        <div class="tracks"></div>
+    </div>
+    <div class="container">
+        <div>
+            <h2>Albums</h2>
+            <div></div>
+        </div>
+
+        <div class="albums"></div>
+    </div>
+    <div class="container">
+        <div>
+            <h2>Continue-listening</h2>
+            <button onclick="this.play_all()" id="play-continue-listening-all">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" height="40px" width="40px" fill="#e3e3e3">
+                    <path
+                        d="M13.33,31.58V8.25L31.67,19.92L13.33,31.58Zm2.78-11.67Zm0,6.61L26.5,19.92L16.11,13.31V26.53Z" />
+                </svg>
+                <h3>Play All</h3>
+            </button>
+        </div>
+        <div class="continue-listening"></div>
+    </div>
+    <div class="container">
+        <div>
+            <h2>Recently Uploaded</h2>
+            <button onclick="this.play_all()" id="play-recent-all">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" height="40px" width="40px" fill="#e3e3e3">
+                    <path
+                        d="M13.33,31.58V8.25L31.67,19.92L13.33,31.58Zm2.78-11.67Zm0,6.61L26.5,19.92L16.11,13.31V26.53Z" />
+                </svg>
+                <h3>Play All</h3>
+            </button>
+        </div>
+        <div class="recent"></div>
+    </div>
+    <div style="height: 120px;"></div>
+    <style>
+        h2 {
+            color: white;
+            padding: 15px;
+        }
+    </style>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        button,
+        a {
+            border: none;
+            outline: none;
+            background-color: transparent;
+        }
+
+        header {
+            display: flex;
+            height: 50px;
+            width: 60px;
+            border-radius: 7px;
+            align-items: center;
+            gap: 5px;
+            color: rgb(53, 52, 110);
+        }
+
+        /* fixed (not absolute) so .track's overflow:hidden can't clip it */
+
+        header>img {
+            height: 48px;
+        }
+
+        .download {
+            display: flex;
+            width: 100vw;
+            align-items: center;
+            justify-content: center;
+            height: 25px;
+        }
+
+
+
+        .track,
+        a {
+            text-decoration: none;
+            font-size: 16px;
+        }
+
+        .track>div {
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            height: 40px
+        }
+
+        .track>div>*:nth-child(1) {
+            color: white;
+            font-size: 15px;
+            width: 200px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .track>div>*:nth-child(2) {
+            color: rgb(110, 106, 106);
+            font-size: 13px;
+            width: 220px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+
+        }
+
+        input {
+            width: 100px;
+            height: 20px;
+        }
+
+        button {
+            width: 100px;
+            height: 20px;
+        }
+
+        img {
+            /* Or set a specific size like 300px */
+            aspect-ratio: 1 / 1;
+            /* Forces the element to be a perfect square */
+            object-fit: cover;
+            /* Zooms in slightly to cut out the sidebars */
+            object-position: center;
+            border-radius: 2px;
+            /* Optional: adds rounded corners */
+            /* Ensures it crops left and right evenly */
+        }
+
+        .tracks {
+
+            display: flex;
+            flex-wrap: wrap;
+            height: 320px;
+            width: 100vw;
+            border-radius: 4px;
+            flex-direction: column;
+            overflow-x: scroll;
+            overflow-y: hidden;
+            background-color: rgba(122, 122, 122, 0.164);
+        }
+
+        :root {
+            --border-color: rgba(122, 122, 122, 0.164);
+        }
+
+        .container {
+            border-radius: 10px;
+            border: 0.5px solid rgba(109, 109, 109, 0.336);
+            margin-block: 30px;
+            margin-inline: 5px;
+            overflow: hidden;
+        }
+
+        .container> :first-child {
+            display: flex;
+            align-items: center;
+            position: relative;
+            height: 40px;
+            border-bottom: 0.5px solid var(--border-color);
+            background-color: rgba(95, 95, 95, 0.507);
+        }
+
+        .container> :first-child>* {
+            display: flex;
+            align-items: center;
+            color: white;
+            right: 0;
+        }
+
+        .container> :last-child {
+            margin: 1px;
+        }
+
+        .container> :first-child> :last-child {
+            position: absolute;
+            right: 0;
+            padding-inline: 5px;
+            white-space: nowrap;
+            height: 100%;
+            border-left: 0.5px solid var(--border-color);
+            background-color: rgba(37, 37, 37, 0.253);
+        }
+
+        .continue-listening,
+        .recent {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            width: 100vw;
+            background-color: rgba(122, 122, 122, 0.164);
+        }
+
+        .continue-listening>.track {
+            width: 90%!important;
+        }
+        .recent >.track {
+            width: 90%!important;
+        }
+
+        .albums {
+            height: 470px;
+            width: 100vw;
+            display: grid;
+            grid-auto-flow: column;
+            grid-template-rows: repeat(3, 150px);
+            /* Fixed 3 rows */
+            grid-auto-columns: 130px;
+            gap: 3px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            background-color: rgba(122, 122, 122, 0.164);
+        }
+
+
+        * -webkit-scrollbar {
+            display: none;
+        }
+
+        * {
+            scrollbar-width: none;
+
+        }
+
+        body {
+            height: auto;
+            background-color: rgb(40, 36, 43);
+        }
+    </style>
+    <div class="bar">
+        <a id="home" href="/">
+            <svg xmlns="http://www.w3.org/2000/svg" height="40px" viewBox="0 -960 960 960" width="40px" fill="#e3e3e3">
+                <path
+                    d="M226.67-186.67h140v-246.66h226.66v246.66h140v-380L480-756.67l-253.33 190v380ZM160-120v-480l320-240 320 240v480H526.67v-246.67h-93.34V-120H160Zm320-352Z" />
+            </svg>
+        </a>
+        <a id="albums" href="/album">
+            <svg xmlns="http://www.w3.org/2000/svg" height="40px" viewBox="0 -960 960 960" width="40px" fill="#e3e3e3">
+                <path
+                    d="M480-310.67q71.67 0 122.5-49.16Q653.33-409 653.33-480q0-72.33-50.5-122.83T480-653.33q-71 0-120.17 50.83-49.16 50.83-49.16 122.5 0 71 49.16 120.17Q409-310.67 480-310.67ZM451.5-451.5Q440-463 440-480t11.5-28.5Q463-520 480-520t28.5 11.5Q520-497 520-480t-11.5 28.5Q497-440 480-440t-28.5-11.5ZM480-80q-82.33 0-155.33-31.5-73-31.5-127.34-85.83Q143-251.67 111.5-324.67T80-480q0-83 31.5-156t85.83-127q54.34-54 127.34-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82.33-31.5 155.33-31.5 73-85.5 127.34Q709-143 636-111.5T480-80Zm0-66.67q139.33 0 236.33-97.33t97-236q0-139.33-97-236.33t-236.33-97q-138.67 0-236 97-97.33 97-97.33 236.33 0 138.67 97.33 236 97.33 97.33 236 97.33ZM480-480Z" />
+            </svg>
+        </a>
+        <a href="/artists" id="artists">
+            <svg xmlns="http://www.w3.org/2000/svg" height="40px" viewBox="0 -960 960 960" width="40px" fill="#e3e3e3">
+                <path
+                    d="M745.33-560H880v66.67h-82v230Q798-218 769-189t-74.33 29q-45.34 0-74.34-29t-29-74.33q0-45.34 29-74.34t74.34-29q14 0 26.66 3.17 12.67 3.17 24 10.17V-560Zm-652 400v-100q0-33 17.17-62t49.5-44q70.67-32.33 131-46.5 60.33-14.17 122.33-14.17 45.34 0 88.17 7.17t88.17 22.83q-14.67 11.34-26 24.67-11.34 13.33-20 29.33-30-8.66-62.5-13-32.5-4.33-67.84-4.33-57.66 0-110 12Q251-336 188-306q-13.67 7-20.83 19.67Q160-273.67 160-260v33.33h367q3.33 19.34 10.83 36Q545.33-174 557-160H93.33Zm210.34-364.33Q260-568 260-634t43.67-109.67q43.66-43.66 109.66-43.66T523-743.67Q566.67-700 566.67-634T523-524.33q-43.67 43.66-109.67 43.66t-109.66-43.66Zm171.5-47.84Q500-597 500-634t-24.83-61.83q-24.84-24.84-61.84-24.84t-61.83 24.84Q326.67-671 326.67-634t24.83 61.83q24.83 24.84 61.83 24.84t61.84-24.84ZM413.33-634Zm0 407.33Z" />
+            </svg>
+        </a>
+        <a id="tracks" href="/tracks">
+            <svg xmlns="http://www.w3.org/2000/svg" height="40px" viewBox="0 -960 960 960" width="40px" fill="#e3e3e3">
+                <path
+                    d="M641.96-160q-48.63 0-82.63-34.04-34-34.04-34-82.67 0-48.62 33.45-82.62 33.44-34 81.22-34 14.31 0 27.32 2.5T692-382v-338h188v74H758.67v370q0 48.33-34.04 82.17Q690.59-160 641.96-160ZM120-320v-66.67h310.67V-320H120Zm0-166.67v-66.66h475.33v66.66H120Zm0-166.66V-720h475.33v66.67H120Z" />
+            </svg>
+        </a>
+        <a id="you" href="/you">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" height="40px" width="40px" fill="#e3e3e3">
+                <path
+                    d="M9.79,29.24q2.37-1.67 4.86-2.61T20,25.7t5.36,0.94t4.86,2.61q1.73-1.97 2.62-4.28T33.74,20q0-5.78-3.98-9.76T20,6.26t-9.76,3.98T6.26,20q0,2.65 0.9,4.96t2.63,4.28Zm6.4-9.74q-1.54-1.54-1.54-3.81t1.54-3.81T20,10.34t3.81,1.54t1.54,3.81T23.81,19.5T20,21.05T16.19,19.5ZM20,35.83q-3.28,0-6.17-1.24T8.8,31.2T5.41,26.17T4.17,20q0-3.3 1.24-6.17T8.8,8.8t5.04-3.39T20,4.17q3.3,0 6.17,1.24T31.2,8.8t3.39,5.03T35.83,20q0,3.28-1.24,6.17T31.2,31.2t-5.03,3.39T20,35.83ZM24.51,33q2.2-0.73 4.08-2.27q-1.87-1.4-4.04-2.17T20,27.79t-4.55,0.76t-4.02,2.18q1.86,1.54 4.07,2.27T20,33.74T24.51,33ZM22.34,18.03q0.92-0.92 0.92-2.34t-0.92-2.34T20,12.43t-2.34,0.92t-0.92,2.34t0.92,2.34T20,18.95t2.34-0.92ZM20,15.69Zm0,15.07Z" />
+            </svg>
+        </a>
+    </div>
+    <script src="/static/index.js" type="text/javascript" charset="utf-8"></script>
+
+
+</body>
+<script>
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+            navigator.serviceWorker.register(
+                "/service-worker.js"
+            ).then(registration => {
+                console.log("Offline support enabled");
+            }).catch(error => {
+                console.error(error);
+            });
+        });
+    }
+</script>
+
+</html>

@@ -2,13 +2,6 @@
   "appId": "com.suneelkumar.musicplayer",
   "appName": "Music Player",
   "webDir": "www",
-  "server": {
-    "url": "https://suneelkumar.pythonanywhere.com/",
-    "allowNavigation": [
-      "suneelkumar.pythonanywhere.com",
-      "*.pythonanywhere.com"
-    ]
-  },
   "android": {
     "allowMixedContent": false,
     "captureInput": true,
