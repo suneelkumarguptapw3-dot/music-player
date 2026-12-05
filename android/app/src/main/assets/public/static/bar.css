@@ -1,0 +1,17 @@
+.bar {
+    background-color: black;
+    width: 100%;
+    position: fixed;
+    display: flex;
+    z-index: 23;
+    align-items: flex-start;
+    justify-content: space-around;
+    bottom: 0;
+    height: 40px;
+}
+.bar>* {
+    background: none;
+    border: none;
+    height: 100%;
+    display: flex;
+}

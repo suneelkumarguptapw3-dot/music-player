@@ -1,0 +1,103 @@
+        body {
+            width: 100vw;
+            height: 100vh;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+        }
+
+        * {
+            scrollbar-width: none;
+        }
+
+
+        button {
+            background: none;
+            border: none;
+        }
+
+        body {
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        h3 {
+            color: aliceblue;
+            text-align: center;
+            margin: 15px;
+            font-size: 20px;
+        }
+
+        .image-container {
+            margin-top: 20px;
+            max-width: min(40vw, 30vh);
+            margin-inline: auto;
+            /*! height: 60vw; */
+            border-radius: 5px;
+            max-height: min(80vw, 60vh);
+            overflow: hidden;
+        }
+
+
+
+        .image-container>img {
+            width: 100%;
+        }
+
+
+
+        img {
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            object-position: center;
+            border-radius: 2px;
+
+        }
+
+
+
+        .tracks {
+            margin-top: 10px;
+            display: grid;
+            width: 100vw;
+            border-radius: 4px;
+            flex-direction: column;
+            overflow-x: hidden;
+            overflow-y: scroll;
+            padding-bottom: 150px;
+            
+            grid-template-columns: repeat(auto-fit,minmax(300px,1fr));
+            place-content: baseline;
+            place-items: center;
+            /*! justify-items: last baseline; */
+        }
+        .tracks > *{
+           width: 90% !important;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            /*height: 40px;*/
+            width: 100%;
+        }
+
+        .controls>button {
+            width: min(15%, 35px);
+            aspect-ratio: 1/1;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 50%;
+            background-color: rgba(116, 119, 119, 0.226);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .controls>button>svg {
+            height: 90%;
+            width: 90%;
+        }

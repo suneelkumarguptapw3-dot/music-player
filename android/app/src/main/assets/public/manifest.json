@@ -1,0 +1,16 @@
+{
+  "name": "Music Player",
+  "short_name": "Music Player",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#171616",
+  "theme_color": "#171616",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
